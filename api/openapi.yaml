@@ -1,0 +1,282 @@
+openapi: 3.0.3
+info:
+  title: Project & Budget Management API
+  version: 1.0.0
+  description: API для управления проектами, этапами, ресурсами и бюджетом.
+servers:
+  - url: /api/v1
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  schemas:
+    ApiResponse:
+      type: object
+      properties:
+        data:
+          nullable: true
+        error:
+          nullable: true
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+        meta:
+          type: object
+    Project:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        description: {type: string}
+        status: {type: string, enum: [planning, active, completed, archived]}
+        total_cost: {type: number, format: float}
+        total_revenue: {type: number, format: float}
+        margin: {type: number, format: float}
+    Stage:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        project_id: {type: string, format: uuid}
+        name: {type: string}
+        start_date: {type: string, format: date}
+        end_date: {type: string, format: date}
+        duration_days: {type: integer}
+    Resource:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        name: {type: string}
+        role: {type: string}
+        cost_per_day: {type: number, format: float}
+        billing_rate_per_day: {type: number, format: float}
+    ProjectResource:
+      type: object
+      properties:
+        id: {type: string, format: uuid}
+        project_id: {type: string, format: uuid}
+        resource_id: {type: string, format: uuid}
+        resource_name: {type: string}
+        workload_percentage: {type: number, format: float, minimum: 0, maximum: 100}
+        effective_cost_per_day: {type: number, format: float}
+        effective_billing_rate_per_day: {type: number, format: float}
+    ProjectAccess:
+      type: object
+      properties:
+        user_id: {type: string, format: uuid}
+        role: {type: string, enum: [reader, editor, owner]}
+paths:
+  /resources:
+    get:
+      summary: Получить справочник людей
+      security: [{BearerAuth: []}]
+      responses:
+        '200':
+          description: Список ресурсов
+  /projects:
+    get:
+      summary: Получить список проектов, доступных пользователю
+      security: [{BearerAuth: []}]
+      responses:
+        '200':
+          description: Успешный ответ
+    post:
+      summary: Создать новый проект
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: {type: string}
+                description: {type: string}
+      responses:
+        '201':
+          description: Проект создан
+  /projects/{projectId}:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      summary: Получить детали проекта
+      security: [{BearerAuth: []}]
+      responses:
+        '200':
+          description: Успешный ответ
+    put:
+      summary: Обновить проект
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: {type: string}
+                description: {type: string}
+                status: {type: string, enum: [planning, active, completed, archived]}
+      responses:
+        '200':
+          description: Проект обновлен
+    delete:
+      summary: Удалить проект
+      security: [{BearerAuth: []}]
+      responses:
+        '204':
+          description: Проект удален
+  /projects/{projectId}/stages:
+    post:
+      summary: Добавить этап в проект
+      security: [{BearerAuth: []}]
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema: {type: string, format: uuid}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, start_date, end_date]
+              properties:
+                name: {type: string}
+                start_date: {type: string, format: date}
+                end_date: {type: string, format: date}
+      responses:
+        '201':
+          description: Этап создан
+  /projects/{projectId}/stages/{stageId}:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: stageId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      summary: Изменить продолжительность этапа
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [start_date, end_date]
+              properties:
+                start_date: {type: string, format: date}
+                end_date: {type: string, format: date}
+      responses:
+        '200':
+          description: Этап обновлен
+    delete:
+      summary: Удалить этап
+      security: [{BearerAuth: []}]
+      responses:
+        '204':
+          description: Этап удален
+  /projects/{projectId}/resources:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    get:
+      summary: Получить список ресурсов проекта
+      security: [{BearerAuth: []}]
+      responses:
+        '200':
+          description: Список ресурсов
+    post:
+      summary: Добавить ресурс в проект
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [resource_id, workload_percentage]
+              properties:
+                resource_id: {type: string, format: uuid}
+                workload_percentage: {type: number, format: float, minimum: 0, maximum: 100}
+      responses:
+        '201':
+          description: Ресурс добавлен
+  /projects/{projectId}/resources/{resourceId}:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+      - name: resourceId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    put:
+      summary: Изменить загруженность ресурса
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [workload_percentage]
+              properties:
+                workload_percentage: {type: number, format: float, minimum: 0, maximum: 100}
+      responses:
+        '200':
+          description: Загруженность обновлена
+    delete:
+      summary: Удалить ресурс из проекта
+      security: [{BearerAuth: []}]
+      responses:
+        '204':
+          description: Ресурс удален
+  /projects/{projectId}/access:
+    parameters:
+      - name: projectId
+        in: path
+        required: true
+        schema: {type: string, format: uuid}
+    post:
+      summary: Предоставить доступ пользователю
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ProjectAccess'}
+      responses:
+        '201':
+          description: Доступ предоставлен
+    delete:
+      summary: Отозвать доступ пользователя
+      security: [{BearerAuth: []}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [user_id]
+              properties:
+                user_id: {type: string, format: uuid}
+      responses:
+        '204':
+          description: Доступ отозван
