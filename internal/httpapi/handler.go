@@ -1,31 +1,12 @@
 package httpapi
 
 import (
-	"context"
 	"encoding/json"
 	"net/http"
 	"strings"
 
 	"project-budget-service/internal/domain"
 )
-
-type ProjectUseCase interface {
-	CreateProject(context.Context, domain.UserID, domain.CreateProject) (*domain.Project, error)
-	ListProjects(context.Context, domain.UserID) ([]domain.Project, error)
-	GetProject(context.Context, domain.UserID, domain.ProjectID) (*domain.Project, error)
-	UpdateProject(context.Context, domain.UserID, domain.ProjectID, domain.UpdateProject) (*domain.Project, error)
-	DeleteProject(context.Context, domain.UserID, domain.ProjectID) error
-	CreateStage(context.Context, domain.UserID, domain.CreateStage) (*domain.Stage, error)
-	UpdateStage(context.Context, domain.UserID, domain.UpdateStage) (*domain.Stage, error)
-	DeleteStage(context.Context, domain.UserID, domain.ProjectID, domain.StageID) error
-	ListResources(context.Context) ([]domain.Resource, error)
-	AddProjectResource(context.Context, domain.UserID, domain.AddProjectResource) (*domain.ProjectResource, error)
-	ListProjectResources(context.Context, domain.UserID, domain.ProjectID) ([]domain.ProjectResource, error)
-	UpdateProjectResourceWorkload(context.Context, domain.UserID, domain.ProjectID, domain.ResourceID, float64) (*domain.ProjectResource, error)
-	DeleteProjectResource(context.Context, domain.UserID, domain.ProjectID, domain.ResourceID) error
-	GrantAccess(context.Context, domain.UserID, domain.ProjectID, domain.ProjectAccess) error
-	RevokeAccess(context.Context, domain.UserID, domain.ProjectID, domain.UserID) error
-}
 
 type Handler struct {
 	service ProjectUseCase
@@ -299,48 +280,4 @@ func respondNoContent(w http.ResponseWriter, err error) {
 		return
 	}
 	writeNoContent(w)
-}
-
-type createProjectRequest struct {
-	Name        string `json:"name"`
-	Description string `json:"description"`
-}
-
-type updateProjectRequest struct {
-	Name        *string `json:"name"`
-	Description *string `json:"description"`
-	Status      *string `json:"status"`
-}
-
-func (r updateProjectRequest) toDomain() domain.UpdateProject {
-	var status *domain.ProjectStatus
-	if r.Status != nil {
-		value := domain.ProjectStatus(*r.Status)
-		status = &value
-	}
-	return domain.UpdateProject{Name: r.Name, Description: r.Description, Status: status}
-}
-
-type stageRequest struct {
-	Name      string      `json:"name"`
-	StartDate domain.Date `json:"start_date"`
-	EndDate   domain.Date `json:"end_date"`
-}
-
-type projectResourceRequest struct {
-	ResourceID         string  `json:"resource_id"`
-	WorkloadPercentage float64 `json:"workload_percentage"`
-}
-
-type workloadRequest struct {
-	WorkloadPercentage float64 `json:"workload_percentage"`
-}
-
-type accessRequest struct {
-	UserID string `json:"user_id"`
-	Role   string `json:"role"`
-}
-
-type revokeAccessRequest struct {
-	UserID string `json:"user_id"`
 }
