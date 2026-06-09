@@ -9,19 +9,19 @@ import (
 	"project-budget-service/internal/domain"
 )
 
-type BudgetRepository interface {
+type budgetRepository interface {
 	RecalculateProjectBudget(context.Context, domain.ProjectID) error
 }
 
 type BudgetQueue struct {
-	repo   BudgetRepository
+	repo   budgetRepository
 	log    *slog.Logger
 	jobs   chan domain.ProjectID
 	cancel context.CancelFunc
 	group  *errgroup.Group
 }
 
-func NewBudgetQueue(parent context.Context, repo BudgetRepository, log *slog.Logger) *BudgetQueue {
+func NewBudgetQueue(parent context.Context, repo budgetRepository, log *slog.Logger) *BudgetQueue {
 	ctx, cancel := context.WithCancel(parent)
 	group, ctx := errgroup.WithContext(ctx)
 	q := &BudgetQueue{
